@@ -1,46 +1,109 @@
-# МО-3: IEEE-CIS Fraud Detection
+# МО-3: IEEE-CIS Fraud Detection — классификация мошеннических транзакций
 
-Учебная работа по машинному обучению: полный цикл анализа данных и бинарной
-классификации мошеннических транзакций на датасете
+Учебная работа по курсу «Машинное обучение» (МО-3): полный цикл анализа данных и
+бинарной классификации мошеннических транзакций на датасете
 [IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection).
+Выполнены все пункты задания (шаги 0–13 плана [`PLAN.md`](PLAN.md)):
+описание задачи → чтение и сплит → EDA → выбросы → пропуски → категориальные →
+нормализация → kNN с подбором k → матрицы рассогласования → сравнение
+классификаторов → дисбаланс классов → коррелированные признаки → выводы.
 
 ## Документы
 
-- [`AGENTS.md`](AGENTS.md) — правила работы (в т.ч. для субагентов), окружение, GPU, git.
+- [`AGENTS.md`](AGENTS.md) — правила работы (окружение, GPU, git, субагенты).
 - [`PLAN.md`](PLAN.md) — план работ по пунктам задания (шаги 0–13).
-- [`CURRENT_STATE.md`](CURRENT_STATE.md) — актуальный статус, обновляется после каждого шага.
-- [`reports/REPORT.md`](reports/REPORT.md) — итоговый отчёт (появится на шаге 13).
+- [`CURRENT_STATE.md`](CURRENT_STATE.md) — статус, решения, артефакты, журнал шагов.
+- [`reports/REPORT.md`](reports/REPORT.md) — **итоговый отчёт** со всеми шагами 0–13.
+- Подробные отчёты по шагам: [`reports/eda_summary.md`](reports/eda_summary.md),
+  [`reports/knn_summary.md`](reports/knn_summary.md),
+  [`reports/models_summary.md`](reports/models_summary.md),
+  [`reports/imbalance_summary.md`](reports/imbalance_summary.md),
+  [`reports/corr_summary.md`](reports/corr_summary.md).
+- Графики — `reports/figures/`; таблицы метрик — `reports/*.csv`, `reports/*.json`.
+- Ноутбук-обзор (исполнен): [`notebooks/01_overview.ipynb`](notebooks/01_overview.ipynb).
 
-## Быстрый старт
+## Данные
+
+Сырые CSV лежат в `data/raw/` (не коммитятся): `train_transaction.csv`
+(590 540 × 394), `train_identity.csv` (144 233 × 41); тестовые файлы Kaggle в
+учебной работе не используются. Скачать:
 
 ```bash
-# 1. Окружение (Python 3.12 через uv)
-uv sync
-source .venv/bin/activate
-
-# 2. Данные Kaggle (нужен ~/.kaggle/kaggle.json и принятие правил соревнования)
 mkdir -p data/raw
 kaggle competitions download -c ieee-fraud-detection -p data/raw
 cd data/raw && unzip -o ieee-fraud-detection.zip && cd ../..
-
-# 3. Проверка
-python -c "import sklearn, lightgbm, xgboost, catboost; print('ok')"
-jupyter lab
 ```
+
+## Окружение и запуск
+
+```bash
+uv sync                               # Python 3.12, .venv, uv.lock
+source .venv/bin/activate             # или .venv/bin/python ...
+nvidia-smi                            # проверить свободную GPU перед обучением бустингов
+```
+
+Полный пайплайн (порядок шагов, время на 16 CPU / 60 ГБ / RTX 3060):
+
+| Скрипт | Шаг | Что делает | Время |
+|---|---|---|---|
+| `scripts/01_load_split.py` | 1–2 | чтение и объединение `transaction`+`identity`, downcast, стратифицированный сплит 80/20 → `data/processed/` | ~25 с |
+| `scripts/02_eda.py` | 3–4 | статистики, графики, корреляции, пропуски, выбросы → `reports/eda_*`, `reports/figures/eda_*` | ~175 с |
+| `scripts/03_preprocess.py` | 4–7 | выбросы, пропуски, кодирование категорий, масштабирование, PCA → `tree_*.parquet`, `knn_*.npy`, `feature_meta.json` | ~60 с |
+| `scripts/04_knn.py` | 8–9 | точный kNN (FAISS, PCA-50), сетка k, 3-кратная CV, матрицы рассогласования | ~8 мин (CPU) |
+| `scripts/05_models.py` | 10 | LogisticRegression, ExtraTrees, LightGBM/XGBoost/CatBoost (GPU 0), ROC/PR-кривые | ~5 мин |
+| `scripts/06_imbalance.py` | 11 | подбор порога, веса классов, undersampling, SMOTE, стоимость ошибок | ~6 мин (GPU 0) |
+| `scripts/07_correlated.py` | 12 | поиск и удаление коррелированных признаков, сравнение до/после | ~6 мин (GPU 1) |
+
+```bash
+.venv/bin/python scripts/01_load_split.py
+.venv/bin/python scripts/02_eda.py
+.venv/bin/python scripts/03_preprocess.py
+OMP_NUM_THREADS=8 .venv/bin/python scripts/04_knn.py
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=8 .venv/bin/python scripts/05_models.py
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=8 .venv/bin/python scripts/06_imbalance.py
+CUDA_VISIBLE_DEVICES=1 OMP_NUM_THREADS=8 .venv/bin/python scripts/07_correlated.py
+```
+
+Seed = 42; все параметры препроцессинга (медианы, словари кодирования, scaler, PCA,
+отбор признаков) обучаются только на train. Для обучения бустингов GPU
+используется явно (`CUDA_VISIBLE_DEVICES`), kNN/EDA/препроцессинг — CPU.
+
+## Основные результаты
+
+Дисбаланс классов: fraud 3.50% (27.6 : 1), train 472 432 / test 118 108 строк.
+Метрики на test (порог 0.5):
+
+| Модель | F1 | PR-AUC | ROC-AUC | Recall | Precision |
+|---|---|---|---|---|---|
+| LightGBM (tree, 628 признаков, GPU) | 0.7761 | 0.8640 | 0.9742 | 0.649 | 0.965 |
+| XGBoost (tree, GPU) | 0.7764 | 0.8574 | 0.9732 | 0.653 | 0.958 |
+| CatBoost (tree, GPU) | 0.6800 | 0.7665 | 0.9498 | 0.529 | 0.950 |
+| ExtraTrees (tree, CPU) | 0.3931 | 0.5524 | 0.8942 | 0.251 | 0.910 |
+| LogisticRegression (knn_scaled, CPU) | 0.4055 | 0.4721 | 0.8706 | 0.267 | 0.839 |
+| kNN, k = 3 (PCA-50, FAISS, CPU) | 0.5978 | 0.5082 | 0.8233 | 0.486 | 0.776 |
+| LightGBM + веса классов + порог 0.354 | **0.8391** | 0.8812 | 0.9743 | **0.809** | 0.872 |
+
+- **kNN** (метод из задания): оптимальное по 3-кратной CV `k = 3`; матрица
+  рассогласования на test — TN 113 396, FP 579, FN 2 124, TP 2 009. Взвешивание по
+  расстоянию улучшает PR-AUC до 0.579; kNN уступает бустингам (проклятие
+  размерности, категориальные признаки, дисбаланс).
+- **Дисбаланс**: главный рычаг — подбор порога на валидации (ROC-AUC/PR-AUC не
+  меняются); веса классов дополнительно поднимают PR-AUC до 0.881. Undersampling и
+  SMOTE прироста не дали.
+- **Коррелированные признаки**: удаление |r| > 0.9/0.95 сокращает наборы в 2.4–2.6
+  раза; LightGBM обучается на ~32% быстрее при качестве в пределах разброса.
+- Accuracy при дисбалансе неинформативна: «всегда легитимно» даёт 96.50%.
+
+Подробности, интерпретации и графики — в [`reports/REPORT.md`](reports/REPORT.md).
 
 ## Структура
 
 ```
 data/raw/         сырые CSV (не коммитятся)
-data/processed/   подготовленные выборки и сплиты (не коммитятся)
-notebooks/        ноутбуки по шагам (01_problem_eda, ...)
-src/              переиспользуемый код (загрузка, препроцессинг, метрики)
-scripts/          запускаемые скрипты обучения/подбора гиперпараметров
-reports/          отчёт и таблицы метрик
-reports/figures/  графики
-artifacts/        модели и предсказания (не коммитятся)
+data/processed/   сплиты и подготовленные матрицы (не коммитятся)
+notebooks/        исполненный ноутбук-обзор 01_overview.ipynb
+src/              переиспользуемый код: data.py (загрузка/сплит), preprocessing.py
+scripts/          запускаемые скрипты шагов 1–12 (01_load_split.py … 07_correlated.py)
+reports/          итоговый и промежуточные отчёты, таблицы метрик, figures/
+artifacts/        модели и вероятности (не коммитятся)
 ```
-
-## Статус
-
-См. [`CURRENT_STATE.md`](CURRENT_STATE.md).
