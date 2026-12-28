@@ -18,13 +18,13 @@
 
 ## Этап 0. Подготовка инфраструктуры
 
-- [ ] 0.1. Создать `.venv` (Python 3.12) через `uv sync`, проверить импорт библиотек
+- [x] 0.1. Создать `.venv` (Python 3.12) через `uv sync`, проверить импорт библиотек
       (numpy, pandas, scikit-learn, matplotlib, seaborn, lightgbm, xgboost, catboost,
       imbalanced-learn, jupyter).
 - [ ] 0.2. Получить данные Kaggle в `data/raw/` (принять правила соревнования,
       `kaggle competitions download -c ieee-fraud-detection`, распаковать).
       Проверить контрольные суммы/размеры и число строк.
-- [ ] 0.3. Проверить доступность GPU (`nvidia-smi`), зафиксировать в `CURRENT_STATE.md`.
+- [x] 0.3. Проверить доступность GPU (`nvidia-smi`), зафиксировать в `CURRENT_STATE.md`.
 
 **Критерий готовности:** `uv run python -c "import sklearn, lightgbm, xgboost, catboost"`
 работает; файлы данных на месте (или зафиксирован блокер по доступу к Kaggle).
