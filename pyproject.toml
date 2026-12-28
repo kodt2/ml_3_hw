@@ -23,6 +23,7 @@ dependencies = [
     "nbconvert",
     "nbformat",
     "kaggle",
+    "kagglehub>=1.0.4",
 ]
 
 [tool.uv]
