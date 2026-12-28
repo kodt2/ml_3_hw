@@ -1,0 +1,31 @@
+[project]
+name = "ml3-ieee-fraud"
+version = "0.1.0"
+description = "МО-3: классификация мошеннических транзакций (IEEE-CIS Fraud Detection)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "seaborn",
+    "missingno",
+    "imbalanced-learn",
+    "lightgbm",
+    "xgboost",
+    "catboost",
+    "pyarrow",
+    "joblib",
+    "tqdm",
+    "jupyter",
+    "ipykernel",
+    "nbconvert",
+    "nbformat",
+    "kaggle",
+]
+
+[tool.uv]
+# GPU-сборки ставятся из PyPI (CUDA 12): lightgbm — CPU-колесо по умолчанию,
+# для GPU-обучения LightGBM может потребоваться отдельная сборка/параметр device.
+package = false

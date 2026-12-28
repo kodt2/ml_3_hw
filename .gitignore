@@ -1,0 +1,25 @@
+# Данные и артефакты (не коммитим)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+artifacts/*
+!artifacts/.gitkeep
+
+# Окружение
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*.egg-info/
+
+# Секреты
+.kaggle/
+kaggle.json
+.env
+
+# ОС / редакторы
+.DS_Store
+.idea/
+.vscode/
+*.swp
