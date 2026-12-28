@@ -1,0 +1,130 @@
+{
+  "primary_metric": "pr_auc (average precision) на test",
+  "threshold": 0.5,
+  "best_by_pr_auc": {
+    "model": "lightgbm",
+    "roc_auc_test": 0.974202,
+    "pr_auc_test": 0.864005,
+    "f1_test": 0.776106,
+    "recall_test": 0.649165,
+    "precision_test": 0.964761,
+    "accuracy_test": 0.986893,
+    "n_pred_pos": 2781,
+    "train_time_sec": 84.59,
+    "predict_time_sec": 2.645,
+    "best_iteration": 976,
+    "feature_set": "tree (628 признаков)",
+    "hyperparams": {
+      "n_estimators": 2000,
+      "learning_rate": 0.05,
+      "num_leaves": 127,
+      "min_child_samples": 50,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "device_type": "gpu",
+      "objective": "binary",
+      "metric": "auc",
+      "random_state": 42,
+      "n_jobs": 8,
+      "early_stopping_rounds": 100
+    },
+    "note": "metric='auc' задан через параметр metric (eval_metric в sklearn-обёртке lightgbm 4.7 перекрывается на binary_logloss); AUC на GPU считается раз в 5 итераций, поэтому early stopping проверяется с этим шагом"
+  },
+  "best_by_f1": {
+    "model": "xgboost",
+    "roc_auc_test": 0.973172,
+    "pr_auc_test": 0.857372,
+    "f1_test": 0.776403,
+    "recall_test": 0.652795,
+    "precision_test": 0.957756,
+    "accuracy_test": 0.986843,
+    "n_pred_pos": 2817,
+    "train_time_sec": 35.57,
+    "predict_time_sec": 1.422,
+    "best_iteration": 1984,
+    "feature_set": "tree (628 признаков)",
+    "hyperparams": {
+      "n_estimators": 2000,
+      "learning_rate": 0.05,
+      "max_depth": 8,
+      "min_child_weight": 5,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "tree_method": "hist",
+      "device": "cuda",
+      "eval_metric": "auc",
+      "early_stopping_rounds": 100,
+      "random_state": 42,
+      "n_jobs": 8
+    },
+    "note": ""
+  },
+  "ranking_test": [
+    {
+      "model": "lightgbm",
+      "pr_auc": 0.864005,
+      "f1": 0.776106,
+      "roc_auc": 0.974202,
+      "recall": 0.649165,
+      "precision": 0.964761
+    },
+    {
+      "model": "xgboost",
+      "pr_auc": 0.857372,
+      "f1": 0.776403,
+      "roc_auc": 0.973172,
+      "recall": 0.652795,
+      "precision": 0.957756
+    },
+    {
+      "model": "catboost",
+      "pr_auc": 0.766465,
+      "f1": 0.680031,
+      "roc_auc": 0.949767,
+      "recall": 0.529398,
+      "precision": 0.950478
+    },
+    {
+      "model": "extratrees",
+      "pr_auc": 0.552392,
+      "f1": 0.393094,
+      "roc_auc": 0.894174,
+      "recall": 0.250665,
+      "precision": 0.910369
+    },
+    {
+      "model": "logreg",
+      "pr_auc": 0.472067,
+      "f1": 0.405505,
+      "roc_auc": 0.870564,
+      "recall": 0.26736,
+      "precision": 0.839028
+    }
+  ],
+  "data": {
+    "n_train": 472432,
+    "n_test": 118108,
+    "n_fit_early_stopping": 425188,
+    "n_val_early_stopping": 47244,
+    "fraud_rate_train": 0.03498916246147594,
+    "fraud_rate_test": 0.0349933958749619,
+    "feature_set_tree": 628,
+    "feature_set_knn_scaled": 295
+  },
+  "timings": {
+    "total_script_time_sec": 293.3
+  },
+  "hardware": {
+    "gpu": "GPU 0 (RTX 3060 12GB), CUDA_VISIBLE_DEVICES=0",
+    "cpu": "8 потоков (OMP_NUM_THREADS=8, n_jobs=8)"
+  },
+  "notes": [
+    "Бустинги обучены на 90% train (425188 строк) с early stopping по 10% train (47244 строк); их train-метрики посчитаны на этих же 90% train.",
+    "LogisticRegression и ExtraTrees обучены на полном train (472432 строк).",
+    "predict_time_sec — время предсказания вероятностей на test (118108 строк).",
+    "test не использовался для early stopping или выбора гиперпараметров."
+  ]
+}

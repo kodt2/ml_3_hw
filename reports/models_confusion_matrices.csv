@@ -1,0 +1,11 @@
+model,split,tn,fp,fn,tp
+logreg,train,455045,857,12074,4456
+logreg,test,113763,212,3028,1105
+extratrees,train,455628,274,12022,4508
+extratrees,test,113873,102,3097,1036
+lightgbm,train,410309,2,881,13996
+lightgbm,test,113877,98,1450,2683
+xgboost,train,410301,10,1714,13163
+xgboost,test,113856,119,1435,2698
+catboost,train,410217,94,5564,9313
+catboost,test,113861,114,1945,2188
