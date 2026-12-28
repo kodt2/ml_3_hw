@@ -122,6 +122,9 @@ Seed = 42; все параметры препроцессинга (медиан�
   или плотной области, а «размазано» по всем кластерам.
 - Кластеры описывают структуру данных: `ProductCD` (C/W), `card6` (credit/debit),
   наличие записи в `identity` и сумму транзакции.
+- Проверка устойчивости без 30 V-признаков, отобранных по |corr| с y в лаб. 3
+  (265 признаков, PCA-20): ARI KMeans 0.0646, GMM 0.0043, DBSCAN 0.0420 — выводы
+  не меняются (`reports/clustering_no_y_selection_check.csv`).
 - Визуализация (PCA-2, 35.2% дисперсии): `reports/figures/clustering_pca2d_methods.png`
   (KMeans, GMM, DBSCAN, истинные метки), выбор параметров — `clustering_k_selection.png`,
   `clustering_dbscan_kdist.png`, доли fraud — `clustering_cluster_fraud_rates.png`.

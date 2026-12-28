@@ -29,7 +29,7 @@
     ],
     "k_silhouette": 3,
     "silhouette_best": 0.3637566864490509,
-    "inertia_k2": 60615872.0,
+    "inertia_k2": 60615868.0,
     "inertia_k_best": 49768740.0
   },
   "gmm": {
@@ -758,6 +758,62 @@
       "n_fraud": 0,
       "fraud_rate": 0.0,
       "lift": 0.0
+    }
+  ],
+  "robustness_no_y_selected_v_features": [
+    {
+      "method": "KMeans",
+      "variant": "k=3",
+      "n_features": 265,
+      "pca_variance_20": 0.9214,
+      "n": 50000,
+      "n_clusters": 3,
+      "noise_share": 0.0,
+      "ari": 0.0645990241543657,
+      "ami": 0.01841623923537574,
+      "nmi": 0.018461732550294693,
+      "homogeneity": 0.05246300349345215,
+      "completeness": 0.011201828102904836,
+      "v_measure": 0.018461732550294693,
+      "fowlkes_mallows": 0.7716262264930515,
+      "purity": 0.96492,
+      "largest_cluster_share": 0.76302
+    },
+    {
+      "method": "GaussianMixture",
+      "variant": "k=10",
+      "n_features": 265,
+      "pca_variance_20": 0.9214,
+      "n": 50000,
+      "n_clusters": 10,
+      "noise_share": 0.0,
+      "ari": 0.004279527816257238,
+      "ami": 0.010709185682778111,
+      "nmi": 0.010788731456044457,
+      "homogeneity": 0.07957941277334818,
+      "completeness": 0.005786617034271068,
+      "v_measure": 0.010788731456044455,
+      "fowlkes_mallows": 0.3789189067928421,
+      "purity": 0.96492,
+      "largest_cluster_share": 0.2808
+    },
+    {
+      "method": "DBSCAN",
+      "variant": "eps=3.6573",
+      "n_features": 265,
+      "pca_variance_20": 0.9214,
+      "n": 50000,
+      "n_clusters": 12,
+      "noise_share": 0.0329,
+      "ari": 0.042002208339982215,
+      "ami": 0.009736370082324856,
+      "nmi": 0.009970973703136418,
+      "homogeneity": 0.03482108709477633,
+      "completeness": 0.005818554694834328,
+      "v_measure": 0.009970973703136418,
+      "fowlkes_mallows": 0.7522845447520939,
+      "purity": 0.96492,
+      "largest_cluster_share": 0.75504
     }
   ]
 }

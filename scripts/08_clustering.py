@@ -43,7 +43,7 @@ from src.clustering import (  # noqa: E402
     silhouette_on_subsample,
     top1_fraud_cluster_rule,
 )
-from src.data import PROCESSED_DIR, REPORTS_DIR, TARGET  # noqa: E402
+from src.data import PROCESSED_DIR, REPORTS_DIR  # noqa: E402
 
 FIG_DIR = REPORTS_DIR / "figures"
 ARTIFACTS_DIR = ROOT / "artifacts"
@@ -406,6 +406,48 @@ def main() -> None:
         ["cluster", "n", "share_has_identity", "mean_amount", "top_ProductCD",
          "top_ProductCD_share", "top_card6", "top_card6_share"]].to_string(index=False))
 
+    # ---- Проверка устойчивости: без 30 V-признаков, отобранных по |corr| с y ----
+    log("\n" + "-" * 78)
+    log("6. Проверка устойчивости: кластеризация без 30 V-признаков, отобранных по |corr| с y")
+    log("-" * 78)
+    knn_names = meta["knn_features"]
+    v_top_set = set(meta["v_top"])
+    keep_mask = np.array([name not in v_top_set for name in knn_names])
+    X_scaled_train = np.load(PROCESSED_DIR / "knn_scaled_train.npy")
+    X_red = np.ascontiguousarray(X_scaled_train[:, keep_mask])
+    del X_scaled_train
+    pca_red = PCA(n_components=N_PCS_CLUSTER, svd_solver="randomized", random_state=SEED)
+    X_red20 = pca_red.fit_transform(X_red).astype(np.float32)
+    del X_red
+    var_red20 = float(pca_red.explained_variance_ratio_.sum())
+    km_red = KMeans(n_clusters=k_sil, n_init=10, random_state=SEED).fit(X_red20)
+    gmm_red = GaussianMixture(n_components=k_bic, covariance_type="diag",
+                              random_state=SEED, max_iter=150, reg_covar=1e-4).fit(X_red20)
+    X_red10_sub = np.ascontiguousarray(X_red20[sub_idx, :N_PCS_DBSCAN])
+    nn_red = NearestNeighbors(n_neighbors=DBSCAN_MIN_SAMPLES + 1, n_jobs=8).fit(X_red10_sub)
+    d_red, _ = nn_red.kneighbors(X_red10_sub)
+    _, eps_red = knee_point(np.sort(d_red[:, -1]))
+    eps_red = round(float(eps_red), 4)
+    db_red = DBSCAN(eps=eps_red, min_samples=DBSCAN_MIN_SAMPLES, n_jobs=-1).fit(X_red10_sub)
+    log(f"  Признаков без 30 V-top: {int(keep_mask.sum())} из {len(knn_names)}; "
+        f"PCA-{N_PCS_CLUSTER} объясняет {var_red20:.1%}; eps DBSCAN = {eps_red:.4f}.")
+    robust_rows = []
+    for method, variant, labels in [
+        ("KMeans", f"k={k_sil}", km_red.labels_[sub_idx]),
+        ("GaussianMixture", f"k={k_bic}", gmm_red.predict(X_red20[sub_idx])),
+        ("DBSCAN", f"eps={eps_red}", db_red.labels_),
+    ]:
+        m = cluster_label_metrics(y_sub, labels)
+        robust_rows.append({
+            "method": method, "variant": variant, "n_features": int(keep_mask.sum()),
+            "pca_variance_20": round(var_red20, 4), **m,
+        })
+        log(f"  {method:15s} {variant:11s}: ARI={m['ari']:+.4f}, AMI={m['ami']:.4f}, "
+            f"NMI={m['nmi']:.4f}, purity={m['purity']:.4f}, кластеров={m['n_clusters']}, "
+            f"шум={m['noise_share']:.1%}")
+    robust_df = pd.DataFrame(robust_rows)
+    robust_df.to_csv(REPORTS_DIR / "clustering_no_y_selection_check.csv", index=False)
+
     # ---------------- Супервизированные ориентиры из лабораторной 3 ----------
     sup_rows = []
     mc = pd.read_csv(REPORTS_DIR / "models_comparison.csv")
@@ -504,9 +546,9 @@ def main() -> None:
         mask = km_vis == c
         ax.scatter(pts2[mask, 0], pts2[mask, 1], s=1.2, alpha=0.35,
                    color=cmap10(i % 10), label=f"Кластер {c} (n={mask.sum():,})".replace(",", " "))
-    cent = np.array([pts2[km_vis == c].mean(axis=0) for c in sorted(set(km_vis.tolist()))])
+    cent = kmeans_models[k_sil].cluster_centers_[:, :2]
     ax.scatter(cent[:, 0], cent[:, 1], marker="X", s=120, color="black", zorder=5,
-               edgecolor="white", linewidth=0.8, label="Центроиды")
+               edgecolor="white", linewidth=0.8, label="Центроиды KMeans")
     ax.set_title(f"KMeans, k = {k_sil} (выбор по silhouette)")
     ax.legend(fontsize=7.5, markerscale=4, loc="upper right")
 
@@ -717,6 +759,7 @@ def main() -> None:
         "detection_metrics": det_df.to_dict(orient="records"),
         "supervised_reference": sup_df.to_dict(orient="records"),
         "cluster_fraud_rates": fraud_df.to_dict(orient="records"),
+        "robustness_no_y_selected_v_features": robust_df.to_dict(orient="records"),
     }
     (REPORTS_DIR / "clustering_best.json").write_text(
         json.dumps(best_json, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -748,6 +791,11 @@ def main() -> None:
         f"({cum_var[1]:.1%} дисперсии) — только визуализация; **PCA-{N_PCS_DBSCAN}** "
         f"({cum_var[9]:.1%}) — DBSCAN; **PCA-{N_PCS_CLUSTER}** ({cum_var[19]:.1%}) — "
         f"KMeans и GMM.")
+    add("- **Оговорка о признаках.** Набор `knn_scaled` унаследован из лабораторной 3; "
+        "в нём 30 V-признаков были отобраны по |corr| с `isFraud` на train (шаг 4–7 "
+        "лаб. 3). Это не утечка test и не влияет на сами алгоритмы кластеризации, но "
+        "означает, что пространство признаков частично строилось с участием метки. "
+        "Ниже (раздел 6) приведена проверка устойчивости без этих 30 признаков.")
     add(f"- Объекты: train {n_train} строк (для KMeans/GMM — полный train; для DBSCAN, "
         f"silhouette и честного сравнения методов — одна и та же случайная подвыборка "
         f"{N_SUB} строк, seed 42, **без использования меток**).")
@@ -765,9 +813,9 @@ def main() -> None:
     add(md_table(km_show))
     add("")
     add(f"Silhouette максимален при **k = {k_sil}** ({kmeans_df['silhouette'].max():.4f}); "
-        "на графике инерции излом также в районе k = 3–4. Выбрано k = 3 (без учителя). "
-        "Дополнительно сохранено k = 2 — для прямого сопоставления с бинарными "
-        "истинными метками (мошенник / не мошенник).")
+        "на графике инерции излом также виден в районе k = 3–4. "
+        f"Выбрано k = {k_sil} (без учителя). Дополнительно сохранено k = 2 — для прямого "
+        "сопоставления с бинарными истинными метками (мошенник / не мошенник).")
     add("")
     add(f"**GaussianMixture (diag, PCA-{N_PCS_CLUSTER}).** BIC и AIC:")
     add("")
@@ -932,10 +980,35 @@ def main() -> None:
         f"{top1_rows['precision'].min():.3f}–{top1_rows['precision'].max():.3f}, recall "
         f"{top1_rows['recall'].min():.3f}–{top1_rows['recall'].max():.3f}, F1 "
         f"{top1_rows['f1'].min():.3f}–{top1_rows['f1'].max():.3f} — очень много ложных "
-        "тревог. Рост k с 2 до 10 немного улучшает ранжирование (кластеры мельче и "
-        "точнее описывают локальную долю fraud), но ARI при этом падает почти до нуля.")
+        "тревог. У GMM рост k с 2 до 10 немного улучшает ранжирование (кластеры "
+        "мельче и точнее описывают локальную долю fraud), но ARI при этом падает "
+        "почти до нуля (0.080 → 0.002). Для k = 2 ROC-AUC совпадает с "
+        "balanced accuracy, т.к. score принимает всего два значения (доля fraud "
+        "кластера) — ROC-AUC в этом случае вырожден.")
     add("")
-    add("## 6. Что кластеры реально разделяют")
+    add("## 6. Проверка устойчивости: без 30 V-признаков, отобранных по корреляции с y")
+    add("")
+    add(f"Набор `knn_scaled` из лаб. 3 содержит 30 V-признаков, отобранных по |corr| с "
+        f"`isFraud` на train. Чтобы убедиться, что выводы не зависят от этого отбора, "
+        f"кластеризация повторена на {int(keep_mask.sum())} признаках без них "
+        f"(PCA-{N_PCS_CLUSTER} заново обучен на train без метки, объясняет "
+        f"{var_red20:.1%} дисперсии; те же k = {k_sil} / {k_bic}, eps DBSCAN = {eps_red:.4f} "
+        f"по колену k-расстояний; оценка на той же подвыборке 50k):")
+    add("")
+    rb_show = robust_df[["method", "variant", "n_clusters", "noise_share", "ari", "ami",
+                         "nmi", "purity"]].copy()
+    rb_show["noise_share"] = (rb_show["noise_share"] * 100).round(2).astype(str) + "%"
+    for c in ["ari", "ami", "nmi", "purity"]:
+        rb_show[c] = rb_show[c].round(4)
+    add(md_table(rb_show))
+    add("")
+    rb_km = robust_df[robust_df["method"] == "KMeans"].iloc[0]
+    add(f"Результаты практически совпадают с основными: ARI KMeans = {rb_km['ari']:+.4f} "
+        f"(было {sub_lab.loc[(sub_lab['method'] == 'KMeans') & (sub_lab['variant'] == f'k={k_sil}'), 'ari'].iloc[0]:+.4f}), "
+        "AMI/NMI остаются ~0.01–0.02, purity 0.965. Вывод «кластеры не выделяют "
+        "мошенничество» не зависит от y-зависимого отбора V-признаков.")
+    add("")
+    add("## 7. Что кластеры реально разделяют")
     add("")
     add(f"Профили кластеров KMeans (k = {k_sil}) по структурным признакам "
         "(использованы только для интерпретации, в обучении не участвовали):")
@@ -957,7 +1030,7 @@ def main() -> None:
         "образуют отдельной плотной группы: их признаки — это сочетания обычных "
         "значений (тип продукта, сумма, счётчики, устройство), а не отдельная область.")
     add("")
-    add("## 7. Визуализация (PCA-2)")
+    add("## 8. Визуализация (PCA-2)")
     add("")
     add("- `figures/clustering_pca2d_methods.png` — 2×2: KMeans (k=%d), GMM (k=%d), "
         "DBSCAN (eps=%.3f, шум серым) и истинные метки isFraud в проекции PCA-2 "
@@ -972,7 +1045,7 @@ def main() -> None:
     add("- `figures/clustering_crosstab_structure.png` — состав кластеров KMeans по "
         "ProductCD и профили identity/сумма.")
     add("")
-    add("## 8. Выводы")
+    add("## 9. Выводы")
     add("")
     db_noise_rate = float(db_noise_row["fraud_rate"].iloc[0]) if len(db_noise_row) else float("nan")
     add(f"1. **Кластеризация без учителя не выделяет мошенничество.** ARI на подвыборке "
@@ -1006,7 +1079,7 @@ def main() -> None:
         "(группы по продукту, карте, устройству, сумме), для разведочного анализа и "
         "поиска аномалий (шум DBSCAN), но не как замена supervised-детектору.")
     add("")
-    add("## 9. Ограничения")
+    add("## 10. Ограничения")
     add("")
     add("- KMeans/GMM кластеризовались в PCA-20 (91.9% дисперсии), DBSCAN — в PCA-10 "
         "(83.7%), визуализация — в PCA-2 (35.2%): разные подпространства; для "
@@ -1023,7 +1096,7 @@ def main() -> None:
         "некоррелированы — диагональная модель естественна); полная ковариация и "
         "большие k могли бы дать иное разбиение, но BIC и так не имеет минимума.")
     add("")
-    add("## 10. Артефакты")
+    add("## 11. Артефакты")
     add("")
     add("- `reports/clustering_label_metrics.csv` — метрики «кластеры vs истинные метки»;")
     add("- `reports/clustering_detection_metrics.csv` — метрики детекции fraud по кластерам;")
@@ -1032,6 +1105,8 @@ def main() -> None:
     add("- `reports/clustering_kmeans_k_selection.csv`, `clustering_gmm_k_selection.csv`, "
         "`clustering_dbscan_eps.csv` — выбор параметров без учителя;")
     add("- `reports/clustering_supervised_reference.csv` — ориентиры с учителем;")
+    add("- `reports/clustering_no_y_selection_check.csv` — проверка устойчивости без "
+        "30 V-признаков, отобранных по корреляции с y;")
     add("- `reports/clustering_best.json` — сводка; `artifacts/clustering_labels.npz` — "
         "метки кластеров;")
     add("- `reports/figures/clustering_*.png` — 7 графиков.")

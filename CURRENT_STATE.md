@@ -36,6 +36,13 @@
   PR-AUC 0.052–0.087 — в разы хуже kNN (0.823/0.508) и LightGBM (0.974/0.864).
 - **Профили кластеров:** отражают ProductCD (C/W), card6 (credit/debit), наличие
   identity (99.9–100% vs 0.2%) и сумму — структуру данных, а не мошенничество.
+- **Проверка устойчивости:** без 30 V-признаков, отобранных по |corr| с y в лаб. 3
+  (265 признаков, PCA-20 = 92.1%): ARI KMeans 0.0646, GMM 0.0043, DBSCAN 0.0420 —
+  выводы не меняются (`reports/clustering_no_y_selection_check.csv`).
+- **Независимое ревью (субагент-ревьюер):** вердикт «готово», blocker/major не
+  найдено; мелкие замечания (литералы в тексте, подпись таблицы в REPORT.md,
+  оговорка про отбор V-признаков, сноска про ROC-AUC при k=2, центроиды на графике)
+  исправлены.
 - **Артефакты:** `reports/clustering_summary.md`, `reports/clustering_*.csv`,
   `reports/clustering_best.json`, `reports/figures/clustering_*.png` (7 шт.),
   `artifacts/clustering_labels.npz` (gitignored).
