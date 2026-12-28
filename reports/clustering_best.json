@@ -29,8 +29,8 @@
     ],
     "k_silhouette": 3,
     "silhouette_best": 0.3637566864490509,
-    "inertia_k2": 60615868.0,
-    "inertia_k_best": 49768740.0
+    "inertia_k2": 60615872.0,
+    "inertia_k_best": 49768744.0
   },
   "gmm": {
     "k_grid": [

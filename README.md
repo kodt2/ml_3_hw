@@ -27,6 +27,11 @@
   [`reports/clustering_summary.md`](reports/clustering_summary.md) (лабораторная 4).
 - Графики — `reports/figures/`; таблицы метрик — `reports/*.csv`, `reports/*.json`.
 - Ноутбук-обзор (исполнен): [`notebooks/01_overview.ipynb`](notebooks/01_overview.ipynb).
+- **Доклад (презентация):** [`reports/presentation/slides.pdf`](reports/presentation/slides.pdf)
+  (14 слайдов, 16:9) и текст доклада
+  [`reports/presentation/doklad.md`](reports/presentation/doklad.md) (ответы на все
+  11 пунктов плана + возможные вопросы). Генерируется скриптом
+  `scripts/09_presentation.py` (числа берутся из артефактов `reports/*.csv`, `*.json`).
 
 ## Данные
 
@@ -59,7 +64,8 @@ nvidia-smi                            # проверить свободную GP
 | `scripts/05_models.py` | 10 | LogisticRegression, ExtraTrees, LightGBM/XGBoost/CatBoost (GPU 0), ROC/PR-кривые | ~5 мин |
 | `scripts/06_imbalance.py` | 11 | подбор порога, веса классов, undersampling, SMOTE, стоимость ошибок | ~6 мин (GPU 0) |
 | `scripts/07_correlated.py` | 12 | поиск и удаление коррелированных признаков, сравнение до/после | ~6 мин (GPU 1) |
-| `scripts/08_clustering.py` | лаб. 4 | кластеризация без учителя: KMeans, DBSCAN, GaussianMixture + PCA-визуализация и сравнение с истинными метками | ~70 с (CPU) |
+| `scripts/08_clustering.py` | лаб. 4 | кластеризация без учителя: KMeans, DBSCAN, GaussianMixture + PCA-визуализация и сравнение с истинными метками | ~80 с (CPU) |
+| `scripts/09_presentation.py` | доклад | генерация `reports/presentation/slides.pdf` (14 слайдов) по артефактам | ~10 с (CPU) |
 
 ```bash
 .venv/bin/python scripts/01_load_split.py
@@ -70,6 +76,7 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=8 .venv/bin/python scripts/05_models.py
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=8 .venv/bin/python scripts/06_imbalance.py
 CUDA_VISIBLE_DEVICES=1 OMP_NUM_THREADS=8 .venv/bin/python scripts/07_correlated.py
 OMP_NUM_THREADS=8 .venv/bin/python scripts/08_clustering.py
+.venv/bin/python scripts/09_presentation.py   # слайды доклада -> reports/presentation/slides.pdf
 ```
 
 Seed = 42; все параметры препроцессинга (медианы, словари кодирования, scaler, PCA,
@@ -130,6 +137,26 @@ Seed = 42; все параметры препроцессинга (медиан�
   `clustering_dbscan_kdist.png`, доли fraud — `clustering_cluster_fraud_rates.png`.
 - Подробный отчёт: [`reports/clustering_summary.md`](reports/clustering_summary.md).
 
+## Доклад по плану
+
+План доклада (11 пунктов) → слайды `reports/presentation/slides.pdf`:
+
+| Пункт плана | Слайд |
+|---|---|
+| Задача: что предсказываем | 2 |
+| Объём данных (N, d, K) и типы признаков | 2 |
+| Пропущенные значения и дисбаланс классов | 3 |
+| Диаграммы рассеивания и матрица корреляций, выводы | 4–5 |
+| Предобработка | 6 |
+| Сравнение моделей; лучший метод и его ошибка | 7–8, 10 |
+| Худший метод и его ошибка | 9 |
+| Помог ли PCA | 11 |
+| Кластеризация (что показала, помогла ли) | 12–13 |
+| Общие выводы | 14 |
+
+Текст доклада с числами и ответами на возможные вопросы —
+[`reports/presentation/doklad.md`](reports/presentation/doklad.md).
+
 ## Структура
 
 ```
@@ -137,7 +164,7 @@ data/raw/         сырые CSV (не коммитятся)
 data/processed/   сплиты и подготовленные матрицы (не коммитятся)
 notebooks/        исполненный ноутбук-обзор 01_overview.ipynb
 src/              переиспользуемый код: data.py (загрузка/сплит), preprocessing.py, clustering.py
-scripts/          запускаемые скрипты: 01_load_split.py … 07_correlated.py (лаб. 3), 08_clustering.py (лаб. 4)
-reports/          итоговый и промежуточные отчёты, таблицы метрик, figures/
+scripts/          запускаемые скрипты: 01_load_split.py … 07_correlated.py (лаб. 3), 08_clustering.py (лаб. 4), 09_presentation.py (доклад)
+reports/          итоговый и промежуточные отчёты, таблицы метрик, figures/, presentation/
 artifacts/        модели и вероятности (не коммитятся)
 ```

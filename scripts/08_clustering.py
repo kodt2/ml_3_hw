@@ -547,10 +547,12 @@ def main() -> None:
         ax.scatter(pts2[mask, 0], pts2[mask, 1], s=1.2, alpha=0.35,
                    color=cmap10(i % 10), label=f"Кластер {c} (n={mask.sum():,})".replace(",", " "))
     cent = kmeans_models[k_sil].cluster_centers_[:, :2]
-    ax.scatter(cent[:, 0], cent[:, 1], marker="X", s=120, color="black", zorder=5,
+    ax.scatter(cent[:, 0], cent[:, 1], marker="X", s=90, color="black", zorder=5,
                edgecolor="white", linewidth=0.8, label="Центроиды KMeans")
     ax.set_title(f"KMeans, k = {k_sil} (выбор по silhouette)")
-    ax.legend(fontsize=7.5, markerscale=4, loc="upper right")
+    handles, labels = ax.get_legend_handles_labels()
+    handles[-1].set_sizes([10])  # компактный маркер центроида в легенде
+    ax.legend(handles=handles, labels=labels, fontsize=7.5, markerscale=4, loc="upper right")
 
     # (b) GMM
     ax = axes[0, 1]
