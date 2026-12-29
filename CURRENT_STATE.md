@@ -2,8 +2,8 @@
 
 > Этот файл **обязателен к обновлению после каждого выполненного шага**:
 > статус, что сделано, принятые решения, артефакты, следующий шаг, блокеры.
-> Последнее обновление: 2026-12-28 (лаб. 3 завершена; лаб. 4 «кластеризация»
-> выполнена в ветке `clustering`).
+> Последнее обновление: 2026-12-29 (ветки `main`, `clustering`, `presentation`
+> опубликованы в `origin` = `https://github.com/kodt2/ml_3_hw`).
 
 ## Кратко
 
@@ -177,7 +177,12 @@
 - GPU: GPU 0 — шаги 10 и 11 (LightGBM/XGBoost/CatBoost, LightGBM-эксперименты);
   GPU 1 — шаг 12 (LightGBM на прореженных наборах). kNN, EDA, препроцессинг, kNN
   и LogisticRegression/ExtraTrees — CPU (8 потоков).
-- Push не выполнялся, работа локальная.
+- Удалённый репозиторий `origin` — `https://github.com/kodt2/ml_3_hw` (публичный,
+  default branch `main`). 2026-12-29 выполнен первый push трёх веток
+  (`main`, `clustering`, `presentation`) с сохранением линейной структуры
+  (`main` → `clustering` → `presentation`); дальше — только по явной команде
+  владельца. Авторизация: `gh auth login` (device flow, токен `gho_…`, scopes
+  `repo`, `read:org`, `gist`), git ходит через `gh auth git-credential`.
 
 ## Артефакты
 
@@ -213,7 +218,8 @@
 | 2026-12-28 | 13 | Итоговый отчёт, README, ноутбук-обзор, CURRENT_STATE | eb48f70 |
 | 2026-12-28 | docs | Отметить выполненные шаги в PLAN.md | 79d5f16 |
 | 2026-12-28 | лаб. 4 / C1–C3 | Ветка `clustering`: кластеризация (KMeans, DBSCAN, GMM), PCA-визуализация, сравнение с isFraud, отчёт | adcb31d, d0531a7 |
-| 2026-12-28 | доклад / P1–P2 | Ветка `presentation`: 14 слайдов (`slides.pdf`), текст доклада (`doklad.md`), обновление README | см. `git log` |
+| 2026-12-28 | доклад / P1–P2 | Ветка `presentation`: 14 слайдов (`slides.pdf`), текст доклада (`doklad.md`), обновление README | 33c58c1 |
+| 2026-12-29 | push | Настроена авторизация `gh auth` (старый PAT был отозван), первый push веток `main`, `clustering`, `presentation` в `origin` | — |
 
 ## Проблемы и заметки
 
